@@ -25,13 +25,13 @@ jobs:
 
       - name: Build kernel
         run: |
+          sed -i "/^[[:space:]]*'[[:space:]]*$/d" drivers/input/fingerprint_022/cdfinger/Kconfig 2>/dev/null || true
           mkdir -p out
           export CROSS_COMPILE="$PWD/toolchain/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/bin/aarch64-linux-androidkernel-"
           export CC="$PWD/toolchain/clang/host/linux-x86/clang-r383902/bin/clang"
           export CLANG_TRIPLE=aarch64-linux-gnu-
-          export KBUILD_OUTPUT="$PWD/out"
-          make ARCH=arm64 O=out KCFLAGS=-w CONFIG_SECTION_MISMATCH_WARN_ONLY=y a03s_defconfig
-          make ARCH=arm64 O=out CC="$CC" CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE="$CROSS_COMPILE" KCFLAGS=-w CONFIG_SECTION_MISMATCH_WARN_ONLY=y -j$(nproc)
+          make -C $(pwd) O=$(pwd)/out ARCH=arm64 CC="$CC" CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE="$CROSS_COMPILE" a03s_defconfig
+          make -C $(pwd) O=$(pwd)/out ARCH=arm64 CC="$CC" CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE="$CROSS_COMPILE" KCFLAGS=-w CONFIG_SECTION_MISMATCH_WARN_ONLY=y -j$(nproc)
 
       - name: Upload Kernel Image
         uses: actions/upload-artifact@v4
