@@ -1,36 +1,10 @@
-name: Build SM-A037F Kernel
-
-on:
-  workflow_dispatch:
-  push:
-    branches: [ main ]
-
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout source
-        uses: actions/checkout@v4
-
-      - name: Install dependencies
-        run: |
-          sudo rm -rf /var/lib/apt/lists/*
-          sudo apt-get update -o Acquire::Retries=3
-          sudo apt-get install -y bc bison build-essential ccache flex libssl-dev libelf-dev python3 libncurses-dev
-
-      - name: Fix toolchain permissions
-        run: |
-          chmod +x build_kernel.sh
-          find toolchain -type f -exec chmod +x {} + 2>/dev/null || true
-
-      - name: Build kernel
-        run: |
-          export ARCH=arm64
-          export SUBARCH=arm64
-          ./build_kernel.sh
-
-      - name: Upload Kernel Image
-        uses: actions/upload-artifact@v4
-        with:
-          name: SM-A037F-Kernel-Image
-          path: out/arch/arm64/boot/Image*
+    - name: Build kernel
+      run: |
+        mkdir -p out
+        export ARCH=arm64
+        export SUBARCH=arm64
+        export CROSS_COMPILE="$PWD/toolchain/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/bin/aarch64-linux-androidkernel-"
+        export CC="$PWD/toolchain/clang/host/linux-x86/clang-r383902/bin/clang"
+        export CLANG_TRIPLE=aarch64-linux-gnu-
+        yes "" | make -C $(pwd) O=$(pwd)/out ARCH=arm64 CC="$CC" CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE="$CROSS_COMPILE" a03s_defconfig
+        make -C $(pwd) O=$(pwd)/out ARCH=arm64 CC="$CC" CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE="$CROSS_COMPILE" KCFLAGS=-w CONFIG_SECTION_MISMATCH_WARN_ONLY=y -j$(nproc)
