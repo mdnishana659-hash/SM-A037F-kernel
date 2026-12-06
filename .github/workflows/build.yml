@@ -1,0 +1,40 @@
+name: Build SM-A037F Kernel
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison build-essential ccache flex libssl-dev libelf-dev python3 libncurses5
+
+      - name: Fix toolchain permissions
+        run: |
+          chmod +x build_kernel.sh
+          find toolchain -type f -exec chmod +x {} + 2>/dev/null || true
+
+      - name: Build kernel
+        run: |
+          export CROSS_COMPILE=$(pwd)/toolchain/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/bin/aarch64-linux-androidkernel-
+          export CC=$(pwd)/toolchain/clang/host/linux-x86/clang-r383902/bin/clang
+          export CLANG_TRIPLE=aarch64-linux-gnu-
+          export ARCH=arm64
+          export KCFLAGS=-w
+          export CONFIG_SECTION_MISMATCH_WARN_ONLY=y
+          make -C $(pwd) O=$(pwd)/out KCFLAGS=-w CONFIG_SECTION_MISMATCH_WARN_ONLY=y a03s_defconfig
+          make -C $(pwd) O=$(pwd)/out KCFLAGS=-w CONFIG_SECTION_MISMATCH_WARN_ONLY=y -j$(nproc)
+
+      - name: Upload Kernel Image
+        uses: actions/upload-artifact@v4
+        with:
+          name: SM-A037F-Kernel-Image
+          path: out/arch/arm64/boot/Image*
